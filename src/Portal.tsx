@@ -11,7 +11,7 @@ import OrderContext from './Context';
 import { inlineMock } from './mock';
 import useDom from './useDom';
 import useScrollLocker from './useScrollLocker';
-import useEscKeyDown from './useEscKeyDown';
+import useEscKeyDown, { EscContext } from './useEscKeyDown';
 
 export type ContainerType = Element | DocumentFragment;
 
@@ -126,7 +126,7 @@ const Portal = React.forwardRef<any, PortalProps>((props, ref) => {
   );
 
   // ========================= Esc Keydown ==========================
-  useEscKeyDown(open, onEsc);
+  const escRegistration = useEscKeyDown(open, onEsc);
 
   // =========================== Ref ===========================
   let childRef: React.Ref<any> = null;
@@ -156,9 +156,11 @@ const Portal = React.forwardRef<any, PortalProps>((props, ref) => {
 
   return (
     <OrderContext.Provider value={queueCreate}>
-      {renderInline
-        ? reffedChildren
-        : createPortal(reffedChildren, mergedContainer)}
+      <EscContext.Provider value={escRegistration}>
+        {renderInline
+          ? reffedChildren
+          : createPortal(reffedChildren, mergedContainer)}
+      </EscContext.Provider>
     </OrderContext.Provider>
   );
 });
