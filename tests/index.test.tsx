@@ -438,6 +438,43 @@ describe('Portal', () => {
       );
     });
 
+    it('restores the previous top portal after a StrictMode mount closes', () => {
+      const onOuterEsc = jest.fn();
+      const onInnerEsc = jest.fn();
+      const view = (showInner: boolean) => (
+        <Portal open onEsc={onOuterEsc}>
+          <div />
+          {showInner && (
+            <Portal open onEsc={onInnerEsc}>
+              <div />
+            </Portal>
+          )}
+        </Portal>
+      );
+
+      const { rerender, unmount } = render(view(false), {
+        wrapper: React.StrictMode,
+      });
+      rerender(view(true));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(onInnerEsc).toHaveBeenCalledTimes(1);
+      expect(onInnerEsc).toHaveBeenLastCalledWith(
+        expect.objectContaining({ top: true }),
+      );
+      expect(onOuterEsc).toHaveBeenLastCalledWith(
+        expect.objectContaining({ top: false }),
+      );
+
+      rerender(view(false));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(onInnerEsc).toHaveBeenCalledTimes(1);
+      expect(onOuterEsc).toHaveBeenLastCalledWith(
+        expect.objectContaining({ top: true }),
+      );
+      unmount();
+      expect(_test().stack).toHaveLength(0);
+    });
+
     it('nested portals should trigger in correct order', () => {
       const onEsc = jest.fn();
       const onEsc2 = jest.fn();
