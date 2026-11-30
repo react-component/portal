@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
+import { flushSync } from 'react-dom';
 import Portal from '../src';
 import { _test } from '../src/useEscKeyDown';
 
@@ -365,6 +366,41 @@ describe('Portal', () => {
         expect.objectContaining({ top: true }),
       );
       expect(onEscB).not.toHaveBeenCalled();
+    });
+
+    it('notifies the portals that were open when Escape was pressed', () => {
+      const onBottomEsc = jest.fn();
+      const onTopEsc = jest.fn();
+
+      function Demo() {
+        const [open, setOpen] = React.useState(true);
+        return (
+          <>
+            <Portal open={open} onEsc={onBottomEsc}>
+              <div />
+            </Portal>
+            <Portal
+              open={open}
+              onEsc={info => {
+                onTopEsc(info);
+                flushSync(() => setOpen(false));
+              }}
+            >
+              <div />
+            </Portal>
+          </>
+        );
+      }
+
+      render(<Demo />);
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(onTopEsc).toHaveBeenCalledWith(expect.objectContaining({ top: true }));
+      expect(onBottomEsc).toHaveBeenCalledWith(expect.objectContaining({ top: false }));
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(onTopEsc).toHaveBeenCalledTimes(1);
+      expect(onBottomEsc).toHaveBeenCalledTimes(1);
     });
 
     it('should not trigger onEsc when IME composing', () => {
