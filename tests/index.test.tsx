@@ -200,10 +200,12 @@ describe('Portal', () => {
       expect(portalRef.current).toBe(document.querySelector('p'));
     });
 
-    it('not support fragment', () => {
+    it('matches React Fragment ref behavior', () => {
       const elementRef = React.createRef<HTMLParagraphElement>();
       const portalRef = React.createRef();
+      const fragmentRef = React.createRef();
 
+      render(React.cloneElement(<></>, { ref: fragmentRef }));
       render(
         <Portal ref={portalRef} open>
           <>
@@ -213,7 +215,11 @@ describe('Portal', () => {
       );
 
       expect(elementRef.current).toBe(document.querySelector('p'));
-      expect(portalRef.current).toBeFalsy();
+      expect(portalRef.current).toEqual(
+        fragmentRef.current
+          ? expect.any(fragmentRef.current.constructor)
+          : null,
+      );
     });
 
     it('no warning for React 19 ref', () => {
