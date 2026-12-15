@@ -27,9 +27,10 @@ const onGlobalKeyDown = (event: KeyboardEvent) => {
       return;
     }
 
-    const len = stack.length;
+    const currentStack = [...stack];
+    const len = currentStack.length;
     for (let i = len - 1; i >= 0; i -= 1) {
-      stack[i].onEsc({
+      currentStack[i].onEsc({
         top: i === len - 1,
         event,
       });
