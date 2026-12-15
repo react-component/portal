@@ -1,8 +1,14 @@
-import { useEvent, useId } from '@rc-component/util';
-import { useEffect, useMemo } from 'react';
+import { useEvent } from '@rc-component/util';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import { type EscCallback } from './Portal';
 
-let stack: { id: string; onEsc?: EscCallback }[] = [];
+interface EscRegistration {
+  parent: EscRegistration | null;
+  onEsc: EscCallback;
+}
+
+export const EscContext = createContext<EscRegistration | null>(null);
+let stack: EscRegistration[] = [];
 
 const IME_LOCK_DURATION = 200;
 let lastCompositionEndTime = 0;
@@ -53,40 +59,44 @@ function detachGlobalEventListeners() {
   }
 }
 
+function isDescendant(entry: EscRegistration, ancestor: EscRegistration) {
+  for (let parent = entry.parent; parent; parent = parent.parent) {
+    if (parent === ancestor) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export default function useEscKeyDown(open: boolean, onEsc?: EscCallback) {
-  const id = useId();
-
+  const parent = useContext(EscContext);
   const onEventEsc = useEvent(onEsc);
-
-  const ensure = () => {
-    if (!stack.find(item => item.id === id)) {
-      stack.push({ id, onEsc: onEventEsc });
-    }
-  };
-
-  const clear = () => {
-    stack = stack.filter(item => item.id !== id);
-  };
-
-  useMemo(() => {
-    if (open) {
-      ensure();
-    } else if (!open) {
-      clear();
-    }
-  }, [open]);
+  const registration = useMemo(
+    () => ({ parent, onEsc: onEventEsc }),
+    [parent, onEventEsc],
+  );
 
   useEffect(() => {
-    if (open) {
-      ensure();
-      // Attach global event listeners
-      attachGlobalEventListeners();
-
-      return () => {
-        clear();
-        // Remove global event listeners if instances is empty
-        detachGlobalEventListeners();
-      };
+    if (!open) {
+      return;
     }
-  }, [open]);
+
+    // Child effects can run before their parent's effect.
+    const firstChild = stack.findIndex(entry =>
+      isDescendant(entry, registration),
+    );
+    stack.splice(
+      firstChild === -1 ? stack.length : firstChild,
+      0,
+      registration,
+    );
+    attachGlobalEventListeners();
+
+    return () => {
+      stack = stack.filter(entry => entry !== registration);
+      detachGlobalEventListeners();
+    };
+  }, [open, registration]);
+
+  return registration;
 }
