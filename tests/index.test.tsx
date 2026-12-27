@@ -126,6 +126,59 @@ describe('Portal', () => {
       expect(document.querySelector('[data-debug="child"]')).toBeNull();
     });
 
+    it('connects a child under an inline parent before its first effect', () => {
+      const connected = jest.fn();
+      const Child = () => {
+        const ref = React.useRef<HTMLDivElement>(null);
+        React.useEffect(() => {
+          connected(ref.current?.isConnected);
+        }, []);
+        return <div ref={ref} />;
+      };
+
+      const renderParent = (show: boolean) => (
+        <Portal open getContainer={false}>
+          {show && (
+            <Portal open>
+              <Child />
+            </Portal>
+          )}
+        </Portal>
+      );
+      const { rerender } = render(renderParent(false));
+      rerender(renderParent(true));
+      expect(connected).toHaveBeenCalledWith(true);
+    });
+
+    it('keeps a nested portal when reopening in the default container', () => {
+      const child = (
+        <Portal open debug="reopened-child">
+          Nested
+        </Portal>
+      );
+      const { rerender, unmount } = render(
+        <Portal open={false} getContainer={false} debug="reopened-parent">
+          {child}
+        </Portal>,
+      );
+
+      rerender(
+        <Portal open debug="reopened-parent">
+          {child}
+        </Portal>,
+      );
+      expect(
+        document.querySelector('[data-debug="reopened-parent"]'),
+      ).toBeTruthy();
+      expect(
+        document.querySelector('[data-debug="reopened-child"]')?.textContent,
+      ).toBe('Nested');
+      unmount();
+      expect(
+        document.querySelector('[data-debug="reopened-child"]'),
+      ).toBeNull();
+    });
+
     it('customize in same level', () => {
       let renderTimes = 0;
 
