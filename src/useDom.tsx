@@ -35,7 +35,7 @@ export default function useDom(
 
   const mergedQueueCreate =
     queueCreate ||
-    (appendedRef.current
+    (!render || appendedRef.current
       ? undefined
       : (appendFn: VoidFunction) => {
           setQueue(origin => {
@@ -60,9 +60,13 @@ export default function useDom(
   }
 
   useLayoutEffect(() => {
+    let active = true;
     if (render) {
       if (queueCreate) {
-        queueCreate(append);
+        // The child can unmount before its parent drains the queue.
+        queueCreate(() => {
+          if (active) append();
+        });
       } else {
         append();
       }
@@ -70,13 +74,21 @@ export default function useDom(
       cleanup();
     }
 
-    return cleanup;
+    return () => {
+      active = false;
+      cleanup();
+    };
   }, [render]);
 
   useLayoutEffect(() => {
     if (queue.length) {
       queue.forEach(appendFn => appendFn());
-      setQueue(EMPTY_LIST);
+      // A child can queue a new append during this commit.
+      setQueue(pending => {
+        if (pending === queue) return EMPTY_LIST;
+        const processed = new Set(queue);
+        return pending.filter(appendFn => !processed.has(appendFn));
+      });
     }
   }, [queue]);
 
