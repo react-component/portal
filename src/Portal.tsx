@@ -111,7 +111,7 @@ const Portal = React.forwardRef<any, PortalProps>((props, ref) => {
   });
 
   const [defaultContainer, queueCreate] = useDom(
-    mergedRender && !innerContainer,
+    mergedRender && innerContainer == null,
     debug,
   );
   const mergedContainer = innerContainer ?? defaultContainer;

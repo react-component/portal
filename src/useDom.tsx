@@ -60,9 +60,13 @@ export default function useDom(
   }
 
   useLayoutEffect(() => {
+    let active = true;
     if (render) {
       if (queueCreate) {
-        queueCreate(append);
+        // The child can unmount before its parent drains the queue.
+        queueCreate(() => {
+          if (active) append();
+        });
       } else {
         append();
       }
@@ -70,7 +74,10 @@ export default function useDom(
       cleanup();
     }
 
-    return cleanup;
+    return () => {
+      active = false;
+      cleanup();
+    };
   }, [render]);
 
   useLayoutEffect(() => {

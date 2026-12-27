@@ -66,6 +66,66 @@ describe('Portal', () => {
       expect(container).toMatchSnapshot();
     });
 
+    it('skips the body container for an inline portal with a nested portal', () => {
+      const { container, unmount } = render(
+        <Portal open getContainer={false} debug="inline">
+          <div>
+            Inline
+            <Portal open debug="nested">
+              <span>Nested</span>
+            </Portal>
+          </div>
+        </Portal>,
+      );
+
+      expect(container.textContent).toBe('Inline');
+      expect(document.querySelector('[data-debug="inline"]')).toBeNull();
+      expect(document.querySelector('[data-debug="nested"]').textContent).toBe(
+        'Nested',
+      );
+
+      unmount();
+      expect(document.querySelector('[data-debug="nested"]')).toBeNull();
+    });
+
+    it('removes the default container when switching to inline rendering', () => {
+      const { container, rerender } = render(
+        <Portal open debug="switched">
+          Content
+        </Portal>,
+      );
+      expect(document.querySelector('[data-debug="switched"]')).toBeTruthy();
+
+      rerender(
+        <Portal open getContainer={false} debug="switched">
+          Content
+        </Portal>,
+      );
+      expect(container.textContent).toBe('Content');
+      expect(document.querySelector('[data-debug="switched"]')).toBeNull();
+    });
+
+    it('does not append a stale child after reopening inline', () => {
+      const nested = (
+        <Portal open debug="child">
+          Nested
+        </Portal>
+      );
+      const { rerender, unmount } = render(
+        <Portal open={false}>{nested}</Portal>,
+      );
+
+      rerender(
+        <Portal open getContainer={false} debug="parent">
+          {nested}
+        </Portal>,
+      );
+
+      expect(document.querySelectorAll('[data-debug="child"]')).toHaveLength(1);
+      unmount();
+      expect(document.querySelector('[data-debug="child"]')).toBeNull();
+    });
+
     it('customize in same level', () => {
       let renderTimes = 0;
 
