@@ -21,13 +21,19 @@ export default function useScrollLocker(lock?: boolean) {
   useLayoutEffect(() => {
     if (mergedLock) {
       const scrollbarSize = getTargetScrollBarSize(document.body).width;
-      const isOverflow = isBodyOverflowing();
+      // A stable root gutter still occupies space when scrolling is locked.
+      const needsCompensation =
+        isBodyOverflowing() &&
+        !window
+          .getComputedStyle(document.documentElement)
+          .getPropertyValue('scrollbar-gutter')
+          .includes('stable');
 
       updateCSS(
         `
 html body {
   overflow-y: hidden;
-  ${isOverflow ? `width: calc(100% - ${scrollbarSize}px);` : ''}
+  ${needsCompensation ? `width: calc(100% - ${scrollbarSize}px);` : ''}
 }`,
         id,
       );
