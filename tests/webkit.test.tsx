@@ -33,4 +33,40 @@ describe('::-webkit-scrollbar', () => {
       width: 'calc(100% - 93px)',
     });
   });
+
+  it.each(['stable', 'stable both-edges'])(
+    'keeps the body width with scrollbar-gutter: %s on the root',
+    gutter => {
+      const { style } = document.documentElement;
+      style.setProperty('scrollbar-gutter', gutter);
+      try {
+        const width = window.getComputedStyle(document.body).width;
+        render(<Portal open autoLock />);
+
+        expect(document.body).toHaveStyle({ overflowY: 'hidden' });
+        expect(window.getComputedStyle(document.body).width).toBe(width);
+      } finally {
+        style.removeProperty('scrollbar-gutter');
+      }
+    },
+  );
+
+  it('reserves a separate body scrollbar with a stable root gutter', () => {
+    const style = document.createElement('style');
+    style.textContent = `
+      html { overflow-y: hidden; scrollbar-gutter: stable; }
+      body { overflow-y: scroll; }
+    `;
+    document.head.appendChild(style);
+    try {
+      render(<Portal open autoLock />);
+
+      expect(document.body).toHaveStyle({
+        overflowY: 'hidden',
+        'scrollbar-gutter': 'stable',
+      });
+    } finally {
+      style.remove();
+    }
+  });
 });
