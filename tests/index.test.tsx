@@ -200,10 +200,12 @@ describe('Portal', () => {
       expect(portalRef.current).toBe(document.querySelector('p'));
     });
 
-    it('not support fragment', () => {
+    it('matches React Fragment ref behavior', () => {
       const elementRef = React.createRef<HTMLParagraphElement>();
       const portalRef = React.createRef();
+      const fragmentRef = React.createRef();
 
+      render(React.cloneElement(<></>, { ref: fragmentRef }));
       render(
         <Portal ref={portalRef} open>
           <>
@@ -213,13 +215,19 @@ describe('Portal', () => {
       );
 
       expect(elementRef.current).toBe(document.querySelector('p'));
-      expect(portalRef.current).toBeFalsy();
+      expect(portalRef.current).toEqual(
+        fragmentRef.current
+          ? expect.any(fragmentRef.current.constructor)
+          : null,
+      );
     });
 
-    it.each([
-      ['text', 'Bamboo'],
-      ['number', 0],
-    ])('renders %s children when a ref is provided', (_, children) => {
+    it.each<[string, React.ReactNode, string]>([
+      ['text', 'Bamboo', 'Bamboo'],
+      ['number', 0, '0'],
+      ['non-zero number', 42, '42'],
+      ['array', ['Bamboo', <span key="leaf">Leaf</span>], 'BambooLeaf'],
+    ])('renders %s children when a ref is provided', (_, children, text) => {
       const portalRef = React.createRef();
 
       render(
@@ -228,7 +236,7 @@ describe('Portal', () => {
         </Portal>,
       );
 
-      expect(document.body).toHaveTextContent(String(children));
+      expect(document.body).toHaveTextContent(text);
       expect(portalRef.current).toBeNull();
     });
 

@@ -1,7 +1,7 @@
 import {
   canUseDom,
   getNodeRef,
-  supportNodeRef,
+  supportRef,
   useComposeRef,
   warning,
 } from '@rc-component/util';
@@ -131,9 +131,7 @@ const Portal = React.forwardRef<any, PortalProps>((props, ref) => {
   // =========================== Ref ===========================
   let childRef: React.Ref<any> = null;
 
-  const childSupportsRef = supportNodeRef(children);
-
-  if (childSupportsRef && ref) {
+  if (children && supportRef(children) && ref) {
     childRef = getNodeRef(children);
   }
 
@@ -150,7 +148,7 @@ const Portal = React.forwardRef<any, PortalProps>((props, ref) => {
   const renderInline = mergedContainer === false || inlineMock();
 
   let reffedChildren = children;
-  if (ref && childSupportsRef) {
+  if (ref && React.isValidElement(children)) {
     reffedChildren = React.cloneElement(children as any, {
       ref: mergedRef,
     });
