@@ -222,6 +222,24 @@ describe('Portal', () => {
       );
     });
 
+    it.each<[string, React.ReactNode, string]>([
+      ['text', 'Bamboo', 'Bamboo'],
+      ['number', 0, '0'],
+      ['non-zero number', 42, '42'],
+      ['array', ['Bamboo', <span key="leaf">Leaf</span>], 'BambooLeaf'],
+    ])('renders %s children when a ref is provided', (_, children, text) => {
+      const portalRef = React.createRef();
+
+      render(
+        <Portal ref={portalRef} open>
+          {children}
+        </Portal>,
+      );
+
+      expect(document.body).toHaveTextContent(text);
+      expect(portalRef.current).toBeNull();
+    });
+
     it('no warning for React 19 ref', () => {
       const errSpy = jest.spyOn(console, 'error');
       const elementRef = React.createRef<HTMLParagraphElement>();

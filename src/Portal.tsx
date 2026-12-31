@@ -148,7 +148,7 @@ const Portal = React.forwardRef<any, PortalProps>((props, ref) => {
   const renderInline = mergedContainer === false || inlineMock();
 
   let reffedChildren = children;
-  if (ref) {
+  if (ref && React.isValidElement(children)) {
     reffedChildren = React.cloneElement(children as any, {
       ref: mergedRef,
     });
